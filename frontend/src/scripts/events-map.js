@@ -1,11 +1,12 @@
-import markerClusterCss from 'leaflet.markercluster/dist/MarkerCluster.css?inline';
-import markerClusterDefaultCss from 'leaflet.markercluster/dist/MarkerCluster.Default.css?inline';
+// Da leaflet.markercluster 2.x i fogli sono unificati: MarkerCluster.Default.css
+// include anche gli stili base (in 1.x stavano in MarkerCluster.css, rimosso).
+import markerClusterCss from 'leaflet.markercluster/dist/MarkerCluster.Default.css?inline';
 
 function injectMarkerClusterCss() {
   if (document.querySelector('[data-marker-cluster-css]')) return;
   const style = document.createElement('style');
   style.setAttribute('data-marker-cluster-css', '');
-  style.textContent = markerClusterCss + markerClusterDefaultCss;
+  style.textContent = markerClusterCss;
   document.head.appendChild(style);
 }
 
@@ -54,7 +55,7 @@ class EventsMap extends HTMLElement {
     container.style.height = '100%';
     this.appendChild(container);
 
-    await import('leaflet.markercluster');
+    const { MarkerClusterGroup } = await import('leaflet.markercluster');
 
     delete L.Icon.Default.prototype._getIconUrl;
     L.Icon.Default.mergeOptions({
@@ -79,7 +80,7 @@ class EventsMap extends HTMLElement {
       this.addEventListener('touchend', () => map.dragging.disable(), { passive: true });
     }
 
-    const cluster = L.markerClusterGroup({ chunkedLoading: true });
+    const cluster = new MarkerClusterGroup({ chunkedLoading: true });
     const primaryColor = getComputedStyle(document.documentElement).getPropertyValue('--color-primary').trim();
 
     for (const ev of eventi) {
