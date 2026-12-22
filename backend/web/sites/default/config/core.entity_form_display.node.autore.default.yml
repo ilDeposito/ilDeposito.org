@@ -24,7 +24,7 @@ dependencies:
   module:
     - link
     - media_library
-    - text
+    - text_with_summary
 id: node.autore.default
 targetEntityType: node
 bundle: autore

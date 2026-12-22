@@ -15,7 +15,7 @@ dependencies:
     - field.field.node.traduzione.field_visualizzazioni_totali
     - node.type.traduzione
   module:
-    - text
+    - text_with_summary
 id: node.traduzione.default
 targetEntityType: node
 bundle: traduzione

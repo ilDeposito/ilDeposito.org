@@ -30,6 +30,7 @@ dependencies:
   module:
     - link
     - text
+    - text_with_summary
 id: node.canto.default
 targetEntityType: node
 bundle: canto
