@@ -44,6 +44,7 @@
         "drupal/upgrade_status": "^5.1",
         "drupal/views_data_export": "^1.10",
         "drush/drush": "^13",
+        "masterminds/html5": "2.14.0 as 2.12.0",
         "npm-asset/chart.js": "^4.4",
         "npm-asset/chartjs-adapter-date-fns": "^3.0",
         "npm-asset/chartjs-plugin-datalabels": "^2.0",

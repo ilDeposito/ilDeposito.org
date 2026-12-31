@@ -550,6 +550,48 @@ cmd_upgrade() {
 }
 
 cmd_upgrade_backend() {
+    # Workaround temporaneo per masterminds/html5 (Drupal #3650007):
+    # l'alias "2.14.0 as 2.12.0" aggira il vincolo ~2.12.0 di core-recommended
+    # finché Drupal core non rilascia una versione che consente html5 >=2.14.
+    # Al primo upgrade in cui il core lo permette, va rimosso PRIMA dell'update:
+    # con ~2.14.0 l'alias stesso creerebbe un conflitto. Verifichiamo con un
+    # dry-run senza alias e lo ripristiniamo se il core è ancora vecchio.
+    local composer_json="${PROJECT_ROOT}/backend/composer.json"
+    if grep -q '"masterminds/html5": "2.14.0 as 2.12.0"' "$composer_json"; then
+        # La prova gira dentro il container su copie temporanee (COMPOSER=...)
+        # per non alterare composer.json sull'host: Mutagen sincronizza in
+        # asincrono e un rimuovi/ripristina rapido lascerebbe il container
+        # con il file vecchio al momento dell'update vero.
+        local probe
+        probe=$(base64 <<'PROBE'
+cp composer.json .composer-probe.json
+cp composer.lock .composer-probe.lock
+sed -i '/"masterminds\/html5": "2.14.0 as 2.12.0"/d' .composer-probe.json
+COMPOSER=.composer-probe.json composer update --with-dependencies 'drupal/*' --dry-run >/dev/null 2>&1
+rc=$?
+rm -f .composer-probe.json .composer-probe.lock
+exit $rc
+PROBE
+)
+        if ddev exec --dir /var/www/html/backend sh -c "echo '$probe' | base64 -d | sh" >/dev/null 2>&1; then
+            python3 - "$composer_json" <<'PY'
+import sys
+path = sys.argv[1]
+with open(path) as f:
+    lines = f.readlines()
+filtered = [line for line in lines if '"masterminds/html5": "2.14.0 as 2.12.0"' not in line]
+if len(filtered) != len(lines) - 1:
+    sys.exit("Riga dell'alias masterminds/html5 non trovata una sola volta")
+with open(path, 'w') as f:
+    f.writelines(filtered)
+PY
+            ddev mutagen sync >/dev/null 2>&1 || true
+            ok "Alias masterminds/html5 non più necessario: rimosso automaticamente"
+        else
+            info "Alias masterminds/html5 ancora necessario (core-recommended vincola ~2.12.0)"
+        fi
+    fi
+
     info "Aggiornamento pacchetti drupal/*..."
 
     ddev composer update --with-dependencies 'drupal/*'
